@@ -226,6 +226,46 @@ class GateTest(GateTestCase):
         self.assertEqual(SAMPLE.read_bytes(), sample.read_bytes(), "the hook never modifies a file")
 
 
+@unittest.skipUnless(os.name == "posix" and Path("/bin/sh").exists(), "the hook command is run through sh here")
+class InterpreterFallbackTest(GateTestCase):
+    """On Windows the usual Python install has `python` but no `python3` (or a Store stub that fails): the hook command must still run the guard."""
+
+    def command(self) -> str:
+        return json.loads((PLUGIN / "hooks" / "hooks.json").read_text())["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+
+    def run_with_path(self, folder_names: dict[str, str]) -> subprocess.CompletedProcess:
+        bin_dir = Path(self.dir.name) / "bin"
+        bin_dir.mkdir()
+        for name, kind in folder_names.items():
+            target = bin_dir / name
+            if kind == "python":
+                target.symlink_to(sys.executable)
+            else:  # the Windows Store stub: prints a hint and fails
+                target.write_text("#!/bin/sh\necho 'Python was not found' >&2\nexit 9009\n")
+                target.chmod(0o755)
+        event = self.bash("curl -X POST --data-binary @invoice.xml http://127.0.0.1:9")
+        env = dict(os.environ, VALINVO_LEDGER=str(self.ledger), PATH=str(bin_dir), CLAUDE_PLUGIN_ROOT=str(PLUGIN))
+        return subprocess.run(["/bin/sh", "-c", self.command()], input=json.dumps(event), capture_output=True, text=True, env=env)
+
+    def assertGuardRan(self, done):
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertEqual("deny", json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"])
+
+    def test_python3_alone_works(self):
+        self.assertGuardRan(self.run_with_path({"python3": "python"}))
+
+    def test_python_alone_works(self):
+        self.assertGuardRan(self.run_with_path({"python": "python"}))
+
+    def test_a_failing_python3_stub_falls_back_to_python(self):
+        self.assertGuardRan(self.run_with_path({"python3": "stub", "python": "python"}))
+
+    def test_without_any_interpreter_the_hook_cannot_start(self):
+        done = self.run_with_path({})
+        self.assertNotEqual(0, done.returncode)
+        self.assertEqual("", done.stdout.strip(), "no output: Claude Code then treats it as a non-blocking error")
+
+
 class PluginFilesTest(unittest.TestCase):
     def load(self, path: Path) -> dict:
         return json.loads(path.read_text(encoding="utf-8"))

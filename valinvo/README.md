@@ -13,7 +13,7 @@ A verification toolkit for AI agents that handle e-invoices (XRechnung, Peppol B
 
 ## Install
 
-You need Claude Code and `python3` on the PATH (the hook uses only its standard library).
+You need Claude Code and Python 3 on the PATH, as `python3` or as `python` (the hook tries `python3` first and then `python`, and uses only the standard library). On Windows the usual Python install provides `python`.
 
 1. Read the Terms of Use at https://valinvo.bmk-hub.com/terms. The plugin does not accept them for you.
 2. Set the acceptance in the environment Claude Code starts from (for example in your shell profile):
@@ -69,7 +69,7 @@ To use another server (a local build, or a copy inside your own network), set `V
 
 ## Limits (read these)
 
-- If the guard itself fails on a send that names an `.xml` or `.pdf`, the send is blocked (fail closed). If `python3` is missing, or the hook cannot start at all, Claude Code treats it as a non-blocking error and the send is NOT blocked. Not tested on Windows.
+- If the guard itself fails on a send that names an `.xml` or `.pdf`, the send is blocked (fail closed). If neither `python3` nor `python` is found, or the hook cannot start at all, Claude Code treats it as a non-blocking error and the send is NOT blocked. Not tested on Windows.
 - Action detection is a list of patterns (including `cd` into another folder first, and in-code HTTP posts such as `requests.post`). The hook cannot see inside a script (`./send.sh`), a Makefile target, or a command that
   builds the file name at run time. `git push` and `npm publish` are only caught when an invoice file is named in the same command.
 - A PDF (ZUGFeRD / Factur-X) is never recorded as checked, because only the XML is sent to the check, so a PDF invoice is blocked
