@@ -1,0 +1,14 @@
+{
+  "name": "valinvo-tools",
+  "description": "Valinvo e-invoice verification toolkit for Claude Code",
+  "owner": {
+    "name": "BMK HUB DOOEL"
+  },
+  "plugins": [
+    {
+      "name": "valinvo",
+      "source": "./valinvo",
+      "description": "Check e-invoices (XRechnung, Peppol BIS, ZUGFeRD / Factur-X, French profiles) and block sending an invoice that has not passed the check."
+    }
+  ]
+}

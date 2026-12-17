@@ -1,0 +1,27 @@
+{
+  "description": "Records every Valinvo check result, and blocks send/submit/publish actions for an invoice file whose exact content has not passed the check.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "mcp__plugin_valinvo_valinvo__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/invoice_gate.py\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/invoice_gate.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

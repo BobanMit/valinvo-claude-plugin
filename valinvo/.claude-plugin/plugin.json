@@ -1,0 +1,23 @@
+{
+  "name": "valinvo",
+  "version": "1.0.0",
+  "description": "Check e-invoices against the official rules with the Valinvo MCP server, and block sending an invoice file that has not passed the check.",
+  "author": {
+    "name": "BMK HUB DOOEL"
+  },
+  "homepage": "https://valinvo.bmk-hub.com",
+  "keywords": [
+    "e-invoice",
+    "xrechnung",
+    "peppol",
+    "zugferd",
+    "factur-x",
+    "validation"
+  ],
+  "license": "Apache-2.0",
+  "network": {
+    "hosts": [
+      "valinvo.bmk-hub.com"
+    ]
+  }
+}

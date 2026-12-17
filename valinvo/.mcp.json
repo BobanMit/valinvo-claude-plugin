@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "valinvo": {
+      "type": "http",
+      "url": "${VALINVO_URL:-https://valinvo.bmk-hub.com/mcp}",
+      "headers": {
+        "X-Accept-Terms": "${VALINVO_ACCEPT_TERMS}"
+      }
+    }
+  }
+}
