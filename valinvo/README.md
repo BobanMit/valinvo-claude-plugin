@@ -22,14 +22,15 @@ You need Claude Code and Python 3 on the PATH, as `python3` or as `python` (the 
    export VALINVO_ACCEPT_TERMS=1.0
    ```
 
-3. Add the plugin from this folder (a marketplace of one plugin) and install it:
+3. Add this repository as a marketplace (it holds one plugin) and install the plugin:
 
    ```bash
-   claude plugin marketplace add ./integrations/claude-code
+   claude plugin marketplace add BobanMit/valinvo-claude-plugin
    claude plugin install valinvo@valinvo-tools
    ```
 
-   To try it for one session without installing: `claude --plugin-dir ./integrations/claude-code/valinvo`.
+   From a local copy of the repository, use its folder instead: `claude plugin marketplace add ./path/to/valinvo-claude-plugin`.
+   To try it for one session without installing: `claude --plugin-dir ./path/to/valinvo-claude-plugin/valinvo`.
 4. Restart Claude Code, then run `/valinvo:check-invoice path/to/invoice.xml`.
 
 With an API key instead of the terms header, add the server yourself with the key
@@ -83,7 +84,7 @@ To use another server (a local build, or a copy inside your own network), set `V
 ## Tests
 
 ```bash
-cd integrations/claude-code && python3 -m unittest discover -s tests
+python3 -m unittest discover -s tests   # from the folder that contains tests/
 ```
 
 The server side (the three result states) is tested in `api/src/test/kotlin/dev/einvoice/api/McpTest.kt`.

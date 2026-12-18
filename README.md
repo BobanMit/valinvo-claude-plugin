@@ -19,7 +19,7 @@ an invoice file that has not passed the check. It uses the [Valinvo](https://val
    claude plugin install valinvo@valinvo-tools
    ```
 
-Needs `python3` on the PATH for the hook. Full details, what leaves your machine and the limits of the guard are in
+Needs Python 3 on the PATH (as `python3` or `python`) for the hook. Full details, what leaves your machine and the limits of the guard are in
 [valinvo/README.md](valinvo/README.md).
 
 ## Licence

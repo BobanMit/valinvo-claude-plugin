@@ -1,6 +1,6 @@
 """Tests of the Valinvo plugin: the hook that blocks sending unchecked invoices, and the plugin's own files.
 
-Run from integrations/claude-code:  python3 -m unittest discover -s tests
+Run from the folder that contains tests/:  python3 -m unittest discover -s tests
 """
 import hashlib
 import json
