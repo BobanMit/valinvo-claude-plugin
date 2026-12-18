@@ -280,8 +280,15 @@ class PluginFilesTest(unittest.TestCase):
         self.assertEqual(manifest["name"], entry["name"])
         self.assertTrue((ROOT / entry["source"] / ".claude-plugin" / "plugin.json").is_file())
 
-    def test_only_the_manifest_is_inside_the_manifest_folder(self):
-        self.assertEqual(["plugin.json"], sorted(p.name for p in (PLUGIN / ".claude-plugin").iterdir()))
+    def test_only_the_manifest_and_the_icon_are_inside_the_manifest_folder(self):
+        folder = PLUGIN / ".claude-plugin"
+        self.assertEqual(["icon.png", "plugin.json"], sorted(p.name for p in folder.iterdir()))
+        icon = (folder / "icon.png").read_bytes()
+        self.assertEqual(b"\x89PNG\r\n\x1a\n", icon[:8])
+        width, height = int.from_bytes(icon[16:20], "big"), int.from_bytes(icon[20:24], "big")
+        self.assertEqual(width, height, "the icon must be square")
+        self.assertTrue(512 <= width <= 2048, f"the icon is {width} px; the plugin directory wants 512 to 2048")
+        self.assertLess(len(icon), 2 * 1024 * 1024)
 
     def test_mcp_config_points_at_the_server_and_takes_terms_from_the_environment(self):
         server = self.load(PLUGIN / ".mcp.json")["mcpServers"]["valinvo"]
