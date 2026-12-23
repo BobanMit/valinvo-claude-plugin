@@ -1,9 +1,9 @@
 {
-  "description": "Records every Valinvo check result, and blocks send/submit/publish actions for an invoice file whose exact content has not passed the check.",
+  "description": "Keeps a signed receipt of every valid check, and blocks send/submit/publish actions for an invoice file without a fresh receipt for its exact content.",
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "mcp__plugin_valinvo_valinvo__.*",
+        "matcher": "mcp__.*__validate_invoice.*",
         "hooks": [
           {
             "type": "command",
@@ -14,7 +14,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|mcp__.*",
+        "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|mcp__.*",
         "hooks": [
           {
             "type": "command",
