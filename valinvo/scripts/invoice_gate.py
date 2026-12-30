@@ -15,7 +15,7 @@ the stored file changes nothing or breaks it.
 
 Local only: it makes no network call and sends nothing. Python 3 standard library only.
 Limits (see the README): which commands count as "sending" is a list of patterns, an invoice is found only when its
-path is named in the command or tool input, and a PDF is never recorded as checked (only XML is sent to the check).
+path is named in the command or tool input, and a PDF counts as checked only when validate_invoice_from_url checked that exact file.
 """
 import base64
 import glob

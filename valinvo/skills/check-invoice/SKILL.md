@@ -30,7 +30,7 @@ Keep it short: one line with the verdict, then details.
   help fix the source system; do not edit the invoice file.
 - `status` is `could_not_check`: **COULD NOT CHECK**. The invoice was NOT checked, so say nothing about whether it is valid.
   Give `error.code`, the reason in plain words and what to do: if `error.retryable` is true, retry once; for
-  `terms_not_accepted` (HTTP 428) or a 401, tell the user to read https://valinvo.bmk-hub.com/terms, then set
+  `terms_not_accepted` or a 401, tell the user to read https://valinvo.bmk-hub.com/terms, then set
   `VALINVO_ACCEPT_TERMS=1.0` (or use an API key) and restart Claude Code; for `unsupported_document`, `invalid_xml` or
   `empty_document`, say what is wrong with the input.
 - Any other case: the tool was unavailable, the call failed at the protocol level, or the result has no `status`.

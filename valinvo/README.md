@@ -110,7 +110,7 @@ not run on native Windows.
 
 ## Limits (read these)
 
-- If the guard itself fails on a send that names an `.xml` or `.pdf`, the send is blocked (fail closed). If neither `python3` nor `python` is found, or the hook cannot start at all, Claude Code treats it as a non-blocking error and the send is NOT blocked. Not tested on Windows.
+- If the guard itself fails on a send that names an `.xml` or `.pdf`, the send is blocked (fail closed). If neither `python3` nor `python` is found, or the hook cannot start at all, Claude Code treats it as a non-blocking error and the send is NOT blocked.
 - Action detection is a list of patterns (including `cd` into another folder first, and in-code HTTP posts such as `requests.post`). The hook cannot see inside a script (`./send.sh`), a Makefile target, or a command that
   builds the file name at run time. `git push` and `npm publish` are only caught when an invoice file is named in the same command.
 - A PDF (ZUGFeRD / Factur-X) passes only after `validate_invoice_from_url` checked that exact file. Checking the XML
