@@ -7,10 +7,10 @@ One script, two hook events (it reads `hook_event_name` from stdin):
   writes the receipt, never the model.
 * PreToolUse: (a) before a new check, the old receipt for that content is dropped, so a check that fails leaves
   nothing to reuse; (b) a send / submit / publish action that names an invoice file is denied unless the file has a
-  receipt that is signed by the server (Ed25519 and ML-DSA-65), says valid, is about these exact bytes and is not
+  receipt that is signed by the server (ML-DSA-65), says valid, is about these exact bytes and is not
   older than VALINVO_RECEIPT_MAX_AGE_MINUTES (default 30); (c) writing to the receipts or to this code is denied.
 
-The receipt is trusted for its signatures only: hash, result and time are read from the signed payload, so editing
+The receipt is trusted for its signature only: hash, result and time are read from the signed payload, so editing
 the stored file changes nothing or breaks it.
 
 Local only: it makes no network call and sends nothing. Python 3 standard library only.
@@ -206,18 +206,17 @@ def unbase64url(text: str) -> bytes:
 
 
 def signed_statement(proof):
-    """The statement of a proof, only if BOTH its signatures verify with a trusted key; otherwise None."""
+    """The statement of a proof, only if its ML-DSA-65 signature verifies with a trusted key; otherwise None.
+
+    Servers before 2027 send that signature in `pq`, next to an Ed25519 one that is not looked at (P-256 and Ed25519 are deprecated).
+    """
     try:
         keys = trusted_keys()
         payload = proof["payload"]
-        message = payload.encode("utf-8")
-        for part, algorithm, verify in (
-            (proof, "Ed25519", signatures.verify_ed25519),
-            (proof["pq"], "ML-DSA-65", signatures.verify_mldsa65),
-        ):
-            known_algorithm, public_key = keys[part["keyId"]]
-            if known_algorithm != algorithm or not verify(public_key, message, unbase64url(part["signature"])):
-                return None
+        part = proof["pq"] if "pq" in proof else proof
+        algorithm, public_key = keys[part["keyId"]]
+        if algorithm != "ML-DSA-65" or not signatures.verify_mldsa65(public_key, payload.encode("utf-8"), unbase64url(part["signature"])):
+            return None
         statement = json.loads(payload)
         return statement if isinstance(statement, dict) else None
     except (OSError, KeyError, TypeError, ValueError, AttributeError):
@@ -234,7 +233,7 @@ def receipt_problem(entry, digest: str):
         return "its latest check could not be run (could not check)"
     statement = signed_statement(entry.get("proof"))
     if statement is None:
-        return "its receipt is not signed by the validation server with both keys (missing, altered, or an unsigned result)"
+        return "its receipt is not signed by the validation server (missing, altered, or an unsigned result)"
     if statement.get("documentSha256") != digest:
         return "its receipt belongs to a different file"
     if statement.get("valid") is not True or statement.get("errorCount") != 0:
@@ -295,8 +294,8 @@ def record(event: dict) -> int:
 
 
 def hide_proof(result: dict) -> None:
-    """The signatures are thousands of characters the model has no use for: after the receipt is stored, show it the
-    result without them. If Claude Code ignores this, the model sees the original and nothing else changes."""
+    """The signature is thousands of characters the model has no use for: after the receipt is stored, show it the
+    result without it. If Claude Code ignores this, the model sees the original and nothing else changes."""
     shown = dict(result, proof="kept by the Valinvo plugin as the receipt")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "updatedToolOutput": [{"type": "text", "text": json.dumps(shown)}]}}))
 

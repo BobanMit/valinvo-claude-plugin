@@ -1,77 +1,10 @@
-"""Signature verification for Valinvo proofs: Ed25519 (RFC 8032) and ML-DSA-65 (FIPS 204). Verification only.
+"""Signature verification for Valinvo proofs: ML-DSA-65 (FIPS 204). Verification only.
 
-Standard library only, so the plugin needs nothing installed. Both functions take the public key as DER
-(X.509 SubjectPublicKeyInfo, as the server publishes it) and return True or False; they never raise on bad input.
+Standard library only, so the plugin needs nothing installed. `verify_mldsa65` takes the public key as DER
+(X.509 SubjectPublicKeyInfo, as the server publishes it) and returns True or False; it never raises on bad input.
 Nothing here handles a secret, so running time does not matter.
 """
 import hashlib
-
-# ---------------------------------------------------------------- Ed25519
-
-_P = 2**255 - 19
-_L = 2**252 + 27742317777372353535851937790883648493
-_D = -121665 * pow(121666, _P - 2, _P) % _P
-_SQRT_M1 = pow(2, (_P - 1) // 4, _P)
-_ED_DER = bytes.fromhex("302a300506032b6570032100")
-
-
-def _add(a, b):
-    x1, y1, z1, t1 = a
-    x2, y2, z2, t2 = b
-    e = (y1 - x1) * (y2 - x2) % _P
-    f = (y1 + x1) * (y2 + x2) % _P
-    g = 2 * t1 * t2 * _D % _P
-    h = 2 * z1 * z2 % _P
-    i, j, k, m = f - e, h - g, h + g, f + e
-    return (i * j % _P, k * m % _P, j * k % _P, i * m % _P)
-
-
-def _mul(scalar, point):
-    result = (0, 1, 1, 0)
-    while scalar:
-        if scalar & 1:
-            result = _add(result, point)
-        point = _add(point, point)
-        scalar >>= 1
-    return result
-
-
-def _decode_point(data):
-    y = int.from_bytes(data, "little")
-    sign = y >> 255
-    y &= (1 << 255) - 1
-    if y >= _P:
-        return None
-    x2 = (y * y - 1) * pow(_D * y * y + 1, _P - 2, _P) % _P
-    x = pow(x2, (_P + 3) // 8, _P)
-    if (x * x - x2) % _P:
-        x = x * _SQRT_M1 % _P
-    if (x * x - x2) % _P or (x == 0 and sign):
-        return None
-    if x & 1 != sign:
-        x = _P - x
-    return (x, y, 1, x * y % _P)
-
-
-def _base_point():
-    y = 4 * pow(5, _P - 2, _P) % _P
-    return _decode_point(y.to_bytes(32, "little"))
-
-
-def verify_ed25519(public_der: bytes, message: bytes, signature: bytes) -> bool:
-    if len(public_der) != 44 or not public_der.startswith(_ED_DER) or len(signature) != 64:
-        return False
-    key = public_der[len(_ED_DER):]
-    a = _decode_point(key)
-    r = _decode_point(signature[:32])
-    s = int.from_bytes(signature[32:], "little")
-    if a is None or r is None or s >= _L:
-        return False
-    k = int.from_bytes(hashlib.sha512(signature[:32] + key + message).digest(), "little") % _L
-    left = _mul(s, _base_point())
-    right = _add(r, _mul(k, a))
-    return (left[0] * right[2] - right[0] * left[2]) % _P == 0 and (left[1] * right[2] - right[1] * left[2]) % _P == 0
-
 
 # ---------------------------------------------------------------- ML-DSA-65
 

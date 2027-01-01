@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -241,19 +242,38 @@ class GateTest(GateTestCase):
         self.checked(proof="invalid")
         self.assertDenied(self.run_hook(self.bash(self.SEND)), "does not say valid")
 
-    def test_both_signatures_are_required(self):
+    def old_form(self, proof, signature="AAAA"):
+        """The form of servers before 2027: Ed25519 in the main fields, ML-DSA-65 in `pq`."""
+        pq = {key: proof[key] for key in ("algorithm", "keyId", "signature")}
+        return {"algorithm": "Ed25519", "keyId": "57b1bb3453600e9c", "payload": proof["payload"], "signature": signature, "pq": pq}
+
+    def test_the_post_quantum_signature_is_required(self):
+        other = PROOFS["extra1"]["signature"]
         broken = {
-            "no ML-DSA": lambda p: p.pop("pq"),
-            "wrong ML-DSA": lambda p: p["pq"].update(signature=PROOFS["extra1"]["pq"]["signature"]),
-            "wrong Ed25519": lambda p: p.update(signature=PROOFS["extra1"]["signature"]),
+            "no signature": lambda p: p.pop("signature"),
+            "wrong signature": lambda p: p.update(signature=other),
             "unknown key": lambda p: p.update(keyId="0000000000000000"),
-            "keys swapped": lambda p: p.update(keyId=p["pq"]["keyId"]),
+            "old form without ML-DSA": lambda p: p.update(self.old_form(p), pq=None),
+            "old form, wrong ML-DSA": lambda p: p.update(self.old_form(dict(p, signature=other))),
         }
         for name, change in broken.items():
             self.checked()
             self.rewrite(lambda entry: change(entry["proof"]))
             with self.subTest(name):
                 self.assertDenied(self.run_hook(self.bash(self.SEND)), "not signed")
+
+    def test_an_ed25519_key_opens_nothing_even_when_it_is_trusted(self):
+        gate = load_gate()
+        proof = dict(PROOFS["valid"], keyId="57b1bb3453600e9c", algorithm="Ed25519")
+        gate.trusted_keys = lambda: {"57b1bb3453600e9c": ("Ed25519", b"")}
+        with mock.patch.object(gate.signatures, "verify_mldsa65", return_value=True):
+            self.assertIsNone(gate.signed_statement(proof))
+
+    def test_the_form_of_older_servers_still_counts(self):
+        gate = load_gate()
+        os.environ["VALINVO_PROOF_KEYS"] = str(VECTORS)
+        self.addCleanup(os.environ.pop, "VALINVO_PROOF_KEYS", None)
+        self.assertIsNotNone(gate.signed_statement(self.old_form(PROOFS["valid"])))
 
     def test_a_valid_result_without_a_proof_opens_nothing(self):
         self.checked(proof=None)
@@ -348,7 +368,7 @@ class GateTest(GateTestCase):
         [block] = answer["updatedToolOutput"]
         shown = json.loads(block["text"])
         self.assertEqual(("valid", digest), (shown["status"], shown["documentSha256"]))
-        self.assertNotIn(PROOFS["valid"]["pq"]["signature"], block["text"])
+        self.assertNotIn(PROOFS["valid"]["signature"], block["text"])
         self.assertLess(len(block["text"]), 600)
         self.assertEqual(PROOFS["valid"], json.loads(self.ledger.read_text(encoding="utf-8"))[digest]["proof"])
         # Without a proof there is nothing to hide, so the result stays as it is.
@@ -639,13 +659,11 @@ class GateTest(GateTestCase):
             with self.subTest(name):
                 self.assertIsNotNone(gate.signed_statement(proof))
                 self.assertIsNone(gate.signed_statement(dict(proof, payload=proof["payload"] + " ")))
-                for part in (proof, proof["pq"]):
-                    raw = bytearray(base64.urlsafe_b64decode(part["signature"] + "=="))
-                    for index in (0, len(raw) // 2, len(raw) - 1):
-                        raw[index] ^= 1
-                        altered = dict(part, signature=base64.urlsafe_b64encode(bytes(raw)).decode())
-                        self.assertIsNone(gate.signed_statement(altered if part is proof else dict(proof, pq=altered)))
-                        raw[index] ^= 1
+                raw = bytearray(base64.urlsafe_b64decode(proof["signature"] + "=="))
+                for index in (0, len(raw) // 2, len(raw) - 1):
+                    raw[index] ^= 1
+                    self.assertIsNone(gate.signed_statement(dict(proof, signature=base64.urlsafe_b64encode(bytes(raw)).decode())))
+                    raw[index] ^= 1
 
     def test_an_error_in_the_guard_blocks_a_send_that_names_an_invoice_file(self):
         gate = load_gate()

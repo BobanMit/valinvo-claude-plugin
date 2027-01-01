@@ -68,7 +68,7 @@ To use another server (a local build, or a copy inside your own network), set `V
    `submit`, `publish`, `upload`, `post` and similar)? And does it name an invoice file (an `.xml` with an `Invoice`,
    `CreditNote` or `CrossIndustryInvoice` root, or a `.pdf` that mentions Factur-X, ZUGFeRD or XRechnung)?
 3. If both, the file needs a receipt that passes all of these, otherwise the call is denied with the reason:
-   - **signed** by the server with Ed25519 **and** ML-DSA-65, checked against the keys in `scripts/proof_keys.json`;
+   - **signed** by the server with ML-DSA-65 (post-quantum), checked against the keys in `scripts/proof_keys.json`;
    - about **these exact bytes** (SHA-256 in the signed payload);
    - **valid** with no errors, as signed;
    - **not older** than `VALINVO_RECEIPT_MAX_AGE_MINUTES` (default 30) and not dated in the future.
@@ -78,10 +78,10 @@ To use another server (a local build, or a copy inside your own network), set `V
 4. Write, Edit and shell commands that would change the receipts, the trusted keys or the hook itself are denied.
 
 For your own server (`VALINVO_URL`), set `VALINVO_PROOF_KEYS` to a file with its
-`/.well-known/valinvo-proof-keys.json`. A server without both signing keys can check invoices, but its results never open the guard.
+`/.well-known/valinvo-proof-keys.json`. A server without an ML-DSA-65 signing key can check invoices, but its results never open the guard.
 
-The model is then shown the result without the signatures, which saves several thousand characters per check. The receipt
-keeps them.
+The model is then shown the result without the signature, which saves several thousand characters per check. The receipt
+keeps it.
 
 ## Stronger protection
 
@@ -117,7 +117,7 @@ not run on native Windows.
   embedded in it does not count for the PDF, so otherwise send the PDF yourself.
 - The check says the invoice passes the official rules. It is not a qualified signature, not archiving, and not a statement
   about the content being right.
-- The signatures stop a forged or edited receipt. They don't stop an agent that manages to change the hook, its keys or
+- The signature stops a forged or edited receipt. It doesn't stop an agent that manages to change the hook, its keys or
   your settings in a way the rule in step 4 does not recognise. A permission rule that denies writes to the plugin's
   folders helps.
 - This is a safety net for an agent, not access control: a person or a process outside Claude Code is not affected.
